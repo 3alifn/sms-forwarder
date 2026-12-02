@@ -1,27 +1,68 @@
 # IVAC SMS Forwarder — Android App
 
-IVAC_BD এর SMS পেলে webhook এ POST করে (auto OTP forwarding)।
+📱 Android app that automatically forwards incoming SMS to a webhook URL in real-time.
 
-## কী করে:
-- Phone number সেভ (user input)
-- Webhook URL pre-bind: `https://otp.3tunnel.stream/sms`
-- IVAC_BD filter (message এ "IVACBD" থাকলে)
-- SMS পেলে POST: `ACCT:<phone> | <full SMS text>`
+## ⬇️ Download APK
 
-## Build (Android Studio):
-1. Android Studio install (https://developer.android.com/studio)
-2. File → Open → এই `SmsForwarder` ফোল্ডার সিলেক্ট
-3. Gradle sync শেষ হওয়া পর্যন্ত অপেক্ষা করুন
-4. Build → Build APK(s)
-5. APK পাবেন: `app/build/outputs/apk/debug/app-debug.apk`
-6. ফোনে install করুন (Settings → Allow unknown sources)
+👉 **[Download Latest APK (Sms-Forwarder.apk)](https://github.com/3alifn/sms-forwarder/releases/latest)**
 
-## ফোনে setup:
-1. App খুলুন
-2. Phone number লিখুন → Save
-3. SMS permission allow করুন
-4. Done! IVAC_BD SMS এলে auto POST হবে
+*(Direct APK file — install on your Android phone)*
 
-## Webhook (যেকোনো একটা):
-- Production: https://otp.3tunnel.stream/sms
-- Local LAN:  http://100.81.118.94:5000/sms
+---
+
+## ✨ Features
+
+- 📨 **Real-time SMS forwarding** — incoming SMS instantly POSTs to webhook
+- 🔄 **Retry system** — failed forwards retry every 10 seconds (3 attempts)
+- 📋 **Log history** — view SMS read/forward status (🟢 success / 🔴 failed)
+- 📝 **Manual OTP submit** — type OTP manually and send
+- ✅ **BD phone validation** — 11-digit Bangladeshi number (01XXXXXXXXX)
+- 🔋 **Battery optimization** — one-tap allow (keeps app alive)
+- 📌 **Foreground service** — persistent notification, app stays running
+- 🌐 **Webhook status** — check connection (green/red dot)
+- 🔒 **Read-only phone** — saved number can't be changed without "Change" button
+
+## 📥 Installation
+
+1. Download the APK from the **[Releases page](https://github.com/3alifn/sms-forwarder/releases/latest)**
+2. Open the APK → **Install anyway** (Play Protect warning is normal for sideloaded apps)
+3. If blocked: Play Store → Profile → Play Protect → Settings → **Scan apps OFF** → install → re-enable
+4. **Allow restricted settings** (Android 13+): Settings → Apps → IVAC SMS Forwarder → ⋮ → Allow restricted settings
+5. Grant **SMS** permission
+
+## ⚙️ Setup
+
+1. Open the app
+2. Enter **Phone number** (11-digit BD: `01XXXXXXXXX`) → Save
+3. Allow SMS + Notification permissions
+4. Done! SMS will auto-forward to the webhook
+
+## 🔧 Permissions Needed
+
+- **SMS** (RECEIVE_SMS) — read incoming SMS
+- **Notification** — foreground service notification
+- **Battery optimization** — keep app alive in background
+
+## 📤 Webhook Format
+
+```
+POST https://otp.3tunnel.stream/sms
+Content-Type: text/plain
+
+Body: ACCT:<phone> | <SMS text>
+```
+
+## 🛠️ Build from Source
+
+The APK is auto-built via GitHub Actions on every push and uploaded to Releases.
+
+To build locally:
+```bash
+./gradlew assembleDebug
+```
+
+Requirements: JDK 17, Android SDK (API 34), Gradle 8.7
+
+## 📄 License
+
+MIT License — free to use and modify.
