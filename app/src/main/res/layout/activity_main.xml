@@ -81,12 +81,34 @@
             android:text="Change Phone"
             android:visibility="gone" />
 
-        <Button
-            android:id="@+id/battery_button"
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mode"
+            android:textSize="16sp"
+            android:layout_marginTop="20dp" />
+
+        <RadioGroup
+            android:id="@+id/mode_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="🔋 Allow Battery Optimization"
-            android:layout_marginTop="12dp" />
+            android:orientation="vertical"
+            android:layout_marginTop="4dp">
+
+            <RadioButton
+                android:id="@+id/auto_radio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Auto SMS Forward"
+                android:checked="true" />
+
+            <RadioButton
+                android:id="@+id/manual_radio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Manual OTP" />
+
+        </RadioGroup>
 
         <LinearLayout
             android:id="@+id/manual_otp_section"
@@ -95,13 +117,6 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Manual OTP (forward fail হলে)"
-                android:textSize="16sp"
-                android:layout_marginTop="20dp" />
-
             <EditText
                 android:id="@+id/otp_input"
                 android:layout_width="match_parent"
@@ -109,7 +124,7 @@
                 android:hint="৬ digit OTP লিখুন"
                 android:inputType="number"
                 android:maxLength="6"
-                android:layout_marginTop="4dp" />
+                android:layout_marginTop="8dp" />
 
             <Button
                 android:id="@+id/otp_submit_button"
@@ -119,6 +134,13 @@
                 android:layout_marginTop="8dp" />
 
         </LinearLayout>
+
+        <Button
+            android:id="@+id/battery_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔋 Allow Battery Optimization"
+            android:layout_marginTop="12dp" />
 
         <Button
             android:id="@+id/log_button"

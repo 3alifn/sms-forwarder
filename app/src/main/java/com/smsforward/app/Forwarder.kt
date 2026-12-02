@@ -16,6 +16,11 @@ object Forwarder {
     const val RETRY_DELAY_MS = 10000L
 
     fun forward(context: Context, phone: String, sms: String) {
+        // Manual mode হলে auto forward বন্ধ
+        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val mode = prefs.getString("mode", "auto") ?: "auto"
+        if (mode == "manual") return
+
         if (FILTER_IVAC_ONLY && !sms.contains("IVACBD", ignoreCase = true)) return
         val body = "ACCT:$phone | $sms"
         thread {

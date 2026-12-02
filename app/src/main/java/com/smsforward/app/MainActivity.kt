@@ -2,6 +2,7 @@ package com.smsforward.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -26,11 +28,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var phoneValidation: TextView
     private lateinit var otpInput: EditText
     private lateinit var manualOtpSection: LinearLayout
+    private lateinit var modeGroup: RadioGroup
     private lateinit var statusText: TextView
     private lateinit var dotText: TextView
     private lateinit var saveButton: Button
     private lateinit var changeButton: Button
-    private lateinit var otpSubmitButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,11 +42,12 @@ class MainActivity : AppCompatActivity() {
         phoneValidation = findViewById(R.id.phone_validation)
         otpInput = findViewById(R.id.otp_input)
         manualOtpSection = findViewById(R.id.manual_otp_section)
+        modeGroup = findViewById(R.id.mode_group)
         statusText = findViewById(R.id.status_text)
         dotText = findViewById(R.id.dot_text)
         saveButton = findViewById(R.id.save_button)
         changeButton = findViewById(R.id.change_button)
-        otpSubmitButton = findViewById(R.id.otp_submit_button)
+        val otpSubmitButton = findViewById<Button>(R.id.otp_submit_button)
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
         val batteryButton = findViewById<Button>(R.id.battery_button)
@@ -62,13 +65,26 @@ class MainActivity : AppCompatActivity() {
         } else {
             phoneInput.isEnabled = true
             changeButton.visibility = View.GONE
+        }
+
+        // Mode: auto (default) / manual
+        val mode = prefs.getString("mode", "auto")
+        if (mode == "manual") {
+            modeGroup.check(R.id.manual_radio)
+            manualOtpSection.visibility = View.VISIBLE
+        } else {
+            modeGroup.check(R.id.auto_radio)
             manualOtpSection.visibility = View.GONE
         }
 
-        // Forward fail হলে manual OTP section show
-        val manualNeeded = prefs.getBoolean("manual_otp_needed", false)
-        if (manualNeeded && savedPhone.isNotEmpty()) {
-            manualOtpSection.visibility = View.VISIBLE
+        modeGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId == R.id.manual_radio) {
+                prefs.edit().putString("mode", "manual").apply()
+                manualOtpSection.visibility = View.VISIBLE
+            } else {
+                prefs.edit().putString("mode", "auto").apply()
+                manualOtpSection.visibility = View.GONE
+            }
         }
 
         saveButton.setOnClickListener {
@@ -83,7 +99,6 @@ class MainActivity : AppCompatActivity() {
                 phoneValidation.setTextColor(Color.RED)
                 return@setOnClickListener
             }
-            // Valid
             phoneValidation.text = "✓ Valid"
             phoneValidation.setTextColor(Color.GREEN)
             prefs.edit().putString("phone", phone).apply()
@@ -104,7 +119,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         logButton.setOnClickListener {
-            startActivity(android.content.Intent(this, LogActivity::class.java))
+            startActivity(Intent(this, LogActivity::class.java))
         }
 
         webhookCheckButton.setOnClickListener {
@@ -140,7 +155,6 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "OTP লিখুন", Toast.LENGTH_SHORT).show()
             return
         }
-        // ৬ digit validation — invalid OTP IVAC তে যাবে না!
         if (!otp.matches(Regex("^\\d{6}$"))) {
             Toast.makeText(this, "✗ ৬ digit OTP লিখুন", Toast.LENGTH_LONG).show()
             return
@@ -154,8 +168,6 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (code in 200..299) {
                     otpInput.text.clear()
-                    manualOtpSection.visibility = View.GONE
-                    prefs.edit().putBoolean("manual_otp_needed", false).apply()
                     Toast.makeText(this, "✅ OTP sent ✓", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "❌ OTP send failed", Toast.LENGTH_SHORT).show()
