@@ -17,30 +17,29 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
-    private val WEBHOOK_URL = "https://otp.3tunnel.stream/sms"
-
     private lateinit var phoneInput: EditText
+    private lateinit var otpInput: EditText
     private lateinit var statusText: TextView
     private lateinit var dotText: TextView
     private lateinit var saveButton: Button
     private lateinit var changeButton: Button
+    private lateinit var otpSubmitButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         phoneInput = findViewById(R.id.phone_input)
+        otpInput = findViewById(R.id.otp_input)
         statusText = findViewById(R.id.status_text)
         dotText = findViewById(R.id.dot_text)
         saveButton = findViewById(R.id.save_button)
         changeButton = findViewById(R.id.change_button)
+        otpSubmitButton = findViewById(R.id.otp_submit_button)
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
         val batteryButton = findViewById<Button>(R.id.battery_button)
@@ -54,9 +53,11 @@ class MainActivity : AppCompatActivity() {
         if (savedPhone.isNotEmpty()) {
             phoneInput.setText(savedPhone)
             setPhoneReadOnly()
+            otpSubmitButton.isEnabled = true
         } else {
             phoneInput.isEnabled = true
             changeButton.visibility = android.view.View.GONE
+            otpSubmitButton.isEnabled = false
         }
 
         saveButton.setOnClickListener {
@@ -65,8 +66,18 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Phone number লিখুন", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            // বাংলাদেশি valid phone: 01[2-9]XXXXXXXX = ১১ digit
+            if (!phone.matches(Regex("^01[2-9]\\d{8}$"))) {
+                Toast.makeText(
+                    this,
+                    "ভুল নম্বর! ১১ digit বাংলাদেশি নম্বর দিন (01XXXXXXXXX)",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
             prefs.edit().putString("phone", phone).apply()
             setPhoneReadOnly()
+            otpSubmitButton.isEnabled = true
             startForwardService()
             Toast.makeText(this, "Saved!", Toast.LENGTH_SHORT).show()
         }
@@ -76,6 +87,11 @@ class MainActivity : AppCompatActivity() {
             phoneInput.requestFocus()
             saveButton.visibility = android.view.View.VISIBLE
             changeButton.visibility = android.view.View.GONE
+            otpSubmitButton.isEnabled = false
+        }
+
+        otpSubmitButton.setOnClickListener {
+            submitOtp()
         }
 
         logButton.setOnClickListener {
@@ -98,42 +114,6 @@ class MainActivity : AppCompatActivity() {
         checkWebhook()
     }
 
-    private fun testForward() {
-        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-        val phone = prefs.getString("phone", "") ?: "UNKNOWN"
-        val body = "ACCT:$phone | TEST_FORWARD_FROM_APP"
-        thread {
-            val code = postTest(body)
-            val status = if (code in 200..299) "SUCCESS" else "FAILED"
-            LogStore.add(this, phone, "TEST_FORWARD_FROM_APP", status, code)
-            runOnUiThread {
-                if (code in 200..299) {
-                    Toast.makeText(this, "Test forward success ($code)", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Test forward failed ($code)", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun postTest(body: String): Int {
-        return try {
-            val url = URL(WEBHOOK_URL)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.connectTimeout = 10000
-            conn.readTimeout = 10000
-            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
-            val code = conn.responseCode
-            conn.disconnect()
-            code
-        } catch (e: Exception) {
-            -1
-        }
-    }
-
     private fun setPhoneReadOnly() {
         phoneInput.isEnabled = false
         saveButton.visibility = android.view.View.GONE
@@ -143,12 +123,41 @@ class MainActivity : AppCompatActivity() {
         statusText.text = "Phone: $phone"
     }
 
+    private fun submitOtp() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val phone = prefs.getString("phone", "") ?: ""
+        if (phone.isEmpty()) {
+            Toast.makeText(this, "আগে phone number save করুন", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val otp = otpInput.text.toString().trim()
+        if (otp.isEmpty()) {
+            Toast.makeText(this, "OTP লিখুন", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val body = "ACCT:$phone | OTP is $otp"
+        thread {
+            val code = Forwarder.post(body)
+            val status = if (code in 200..299) "SUCCESS" else "FAILED"
+            LogStore.add(this, phone, "MANUAL_OTP: $otp", status, code)
+            runOnUiThread {
+                if (code in 200..299) {
+                    otpInput.text.clear()
+                    Toast.makeText(this, "OTP sent ✓ ($code)", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "OTP send failed ✗ ($code)", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private fun checkWebhook() {
         dotText.text = "●"
         dotText.setTextColor(Color.GRAY)
         statusText.text = "Webhook: checking..."
         thread {
-            val code = testWebhook()
+            val code = Forwarder.post("PING")
             runOnUiThread {
                 if (code in 200..299) {
                     dotText.text = "●"
@@ -158,6 +167,23 @@ class MainActivity : AppCompatActivity() {
                     dotText.text = "●"
                     dotText.setTextColor(Color.RED)
                     statusText.text = "Webhook: failed ✗ ($code)"
+                }
+            }
+        }
+    }
+
+    private fun testForward() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val phone = prefs.getString("phone", "") ?: "UNKNOWN"
+        thread {
+            val code = Forwarder.post("ACCT:$phone | TEST_FORWARD_FROM_APP")
+            val status = if (code in 200..299) "SUCCESS" else "FAILED"
+            LogStore.add(this, phone, "TEST_FORWARD_FROM_APP", status, code)
+            runOnUiThread {
+                if (code in 200..299) {
+                    Toast.makeText(this, "Test forward success ($code)", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Test forward failed ($code)", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -187,25 +213,6 @@ class MainActivity : AppCompatActivity() {
                 startService(intent)
             }
         } catch (e: Exception) {
-            // Service start fail হলে crash হবে না
-        }
-    }
-
-    private fun testWebhook(): Int {
-        return try {
-            val url = URL(WEBHOOK_URL)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.connectTimeout = 10000
-            conn.readTimeout = 10000
-            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write("PING") }
-            val code = conn.responseCode
-            conn.disconnect()
-            code
-        } catch (e: Exception) {
-            -1
         }
     }
 

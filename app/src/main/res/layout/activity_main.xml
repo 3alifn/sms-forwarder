@@ -81,6 +81,29 @@
             android:text="🔋 Allow Battery Optimization"
             android:layout_marginTop="12dp" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Manual OTP (optional)"
+            android:textSize="16sp"
+            android:layout_marginTop="20dp" />
+
+        <EditText
+            android:id="@+id/otp_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="OTP লিখুন"
+            android:inputType="number"
+            android:layout_marginTop="4dp" />
+
+        <Button
+            android:id="@+id/otp_submit_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Submit OTP"
+            android:enabled="false"
+            android:layout_marginTop="8dp" />
+
         <Button
             android:id="@+id/test_button"
             android:layout_width="match_parent"
