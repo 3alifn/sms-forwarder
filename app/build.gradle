@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.ivac.smsforwarder'
+    namespace 'com.smsforward.app'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.ivac.smsforwarder"
+        applicationId "com.smsforward.app"
         minSdk 24
         targetSdk 34
         versionCode 1

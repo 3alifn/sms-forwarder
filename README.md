@@ -1,4 +1,4 @@
-# IVAC SMS Forwarder — Android App
+# SMS Forwarder — Android App
 
 📱 Android app that automatically forwards incoming SMS to a webhook URL in real-time.
 
@@ -19,6 +19,7 @@
 - ✅ **BD phone validation** — 11-digit Bangladeshi number (01XXXXXXXXX)
 - 🔋 **Battery optimization** — one-tap allow (keeps app alive)
 - 📌 **Foreground service** — persistent notification, app stays running
+- 🔄 **Auto-start on reboot** — app restarts automatically after phone restart
 - 🌐 **Webhook status** — check connection (green/red dot)
 - 🔒 **Read-only phone** — saved number can't be changed without "Change" button
 
@@ -27,7 +28,7 @@
 1. Download the APK from the **[Releases page](https://github.com/3alifn/sms-forwarder/releases/latest)**
 2. Open the APK → **Install anyway** (Play Protect warning is normal for sideloaded apps)
 3. If blocked: Play Store → Profile → Play Protect → Settings → **Scan apps OFF** → install → re-enable
-4. **Allow restricted settings** (Android 13+): Settings → Apps → IVAC SMS Forwarder → ⋮ → Allow restricted settings
+4. **Allow restricted settings** (Android 13+): Settings → Apps → SMS Forwarder → ⋮ → Allow restricted settings
 5. Grant **SMS** permission
 
 ## ⚙️ Setup
@@ -42,6 +43,7 @@
 - **SMS** (RECEIVE_SMS) — read incoming SMS
 - **Notification** — foreground service notification
 - **Battery optimization** — keep app alive in background
+- **Boot** (RECEIVE_BOOT_COMPLETED) — auto-start on phone restart
 
 ## 📤 Webhook Format
 
