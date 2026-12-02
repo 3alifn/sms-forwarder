@@ -11,7 +11,7 @@ import kotlin.concurrent.thread
 
 object Forwarder {
     const val WEBHOOK_URL = "https://otp.3tunnel.stream/sms"
-    const val FILTER_IVAC_ONLY = true   // শুধু IVACBD SMS forward
+    const val FILTER_IVAC_ONLY = false  // app এ কোনো filter নাই — সব SMS forward
     const val MAX_RETRY = 3
     const val RETRY_DELAY_MS = 10000L
 
