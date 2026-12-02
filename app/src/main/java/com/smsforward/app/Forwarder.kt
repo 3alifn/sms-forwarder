@@ -16,12 +16,21 @@ object Forwarder {
     const val RETRY_DELAY_MS = 10000L
 
     fun forward(context: Context, phone: String, sms: String) {
-        // Manual mode হলে auto forward বন্ধ
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val mode = prefs.getString("mode", "auto") ?: "auto"
-        if (mode == "manual") return
 
-        if (FILTER_IVAC_ONLY && !sms.contains("IVACBD", ignoreCase = true)) return
+        if (mode == "manual") {
+            // Diagnostic: SMS READ হয়েছে কিন্তু manual mode বলে forward হয়নি
+            LogStore.add(context, phone, sms.take(80), "MANUAL_MODE_SKIP", 0)
+            return
+        }
+
+        if (FILTER_IVAC_ONLY && !sms.contains("IVACBD", ignoreCase = true)) {
+            // Diagnostic: IVACBD filter এ বাদ পড়েছে
+            LogStore.add(context, phone, sms.take(80), "FILTER_SKIP", 0)
+            return
+        }
+
         val body = "ACCT:$phone | $sms"
         thread {
             var code = -1
