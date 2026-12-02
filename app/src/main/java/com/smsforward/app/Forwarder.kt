@@ -15,7 +15,18 @@ object Forwarder {
     const val MAX_RETRY = 3
     const val RETRY_DELAY_MS = 10000L
 
+    // Dedup: manifest + programmatic receiver দুটো fire হলে duplicate এড়াতে
+    private var lastSmsKey = ""
+    private var lastSmsTime = 0L
+
     fun forward(context: Context, phone: String, sms: String) {
+        // Dedup — same SMS ৩ সেকেন্ডের মধ্যে আবার এলে skip
+        val key = phone + "|" + sms
+        val now = System.currentTimeMillis()
+        if (key == lastSmsKey && (now - lastSmsTime) < 3000) return
+        lastSmsKey = key
+        lastSmsTime = now
+
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val mode = prefs.getString("mode", "auto") ?: "auto"
 
