@@ -2,7 +2,6 @@ package com.smsforward.app
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
@@ -10,8 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -22,7 +23,9 @@ import kotlin.concurrent.thread
 class MainActivity : AppCompatActivity() {
 
     private lateinit var phoneInput: EditText
+    private lateinit var phoneValidation: TextView
     private lateinit var otpInput: EditText
+    private lateinit var manualOtpSection: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var dotText: TextView
     private lateinit var saveButton: Button
@@ -34,7 +37,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         phoneInput = findViewById(R.id.phone_input)
+        phoneValidation = findViewById(R.id.phone_validation)
         otpInput = findViewById(R.id.otp_input)
+        manualOtpSection = findViewById(R.id.manual_otp_section)
         statusText = findViewById(R.id.status_text)
         dotText = findViewById(R.id.dot_text)
         saveButton = findViewById(R.id.save_button)
@@ -52,30 +57,37 @@ class MainActivity : AppCompatActivity() {
         if (savedPhone.isNotEmpty()) {
             phoneInput.setText(savedPhone)
             setPhoneReadOnly()
-            otpSubmitButton.isEnabled = true
+            phoneValidation.text = "✓ Valid"
+            phoneValidation.setTextColor(Color.GREEN)
         } else {
             phoneInput.isEnabled = true
-            changeButton.visibility = android.view.View.GONE
-            otpSubmitButton.isEnabled = false
+            changeButton.visibility = View.GONE
+            manualOtpSection.visibility = View.GONE
+        }
+
+        // Forward fail হলে manual OTP section show
+        val manualNeeded = prefs.getBoolean("manual_otp_needed", false)
+        if (manualNeeded && savedPhone.isNotEmpty()) {
+            manualOtpSection.visibility = View.VISIBLE
         }
 
         saveButton.setOnClickListener {
             val phone = phoneInput.text.toString().trim()
             if (phone.isEmpty()) {
-                Toast.makeText(this, "Phone number লিখুন", Toast.LENGTH_SHORT).show()
+                phoneValidation.text = "✗ Phone number লিখুন"
+                phoneValidation.setTextColor(Color.RED)
                 return@setOnClickListener
             }
             if (!phone.matches(Regex("^01[2-9]\\d{8}$"))) {
-                Toast.makeText(
-                    this,
-                    "ভুল নম্বর! ১১ digit বাংলাদেশি নম্বর দিন (01XXXXXXXXX)",
-                    Toast.LENGTH_LONG
-                ).show()
+                phoneValidation.text = "✗ ভুল নম্বর! ১১ digit বাংলাদেশি নম্বর (01XXXXXXXXX)"
+                phoneValidation.setTextColor(Color.RED)
                 return@setOnClickListener
             }
+            // Valid
+            phoneValidation.text = "✓ Valid"
+            phoneValidation.setTextColor(Color.GREEN)
             prefs.edit().putString("phone", phone).apply()
             setPhoneReadOnly()
-            otpSubmitButton.isEnabled = true
             startForwardService()
             Toast.makeText(this, "Saved!", Toast.LENGTH_SHORT).show()
         }
@@ -83,9 +95,8 @@ class MainActivity : AppCompatActivity() {
         changeButton.setOnClickListener {
             phoneInput.isEnabled = true
             phoneInput.requestFocus()
-            saveButton.visibility = android.view.View.VISIBLE
-            changeButton.visibility = android.view.View.GONE
-            otpSubmitButton.isEnabled = false
+            saveButton.visibility = View.VISIBLE
+            changeButton.visibility = View.GONE
         }
 
         otpSubmitButton.setOnClickListener {
@@ -93,7 +104,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         logButton.setOnClickListener {
-            startActivity(Intent(this, LogActivity::class.java))
+            startActivity(android.content.Intent(this, LogActivity::class.java))
         }
 
         webhookCheckButton.setOnClickListener {
@@ -110,8 +121,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun setPhoneReadOnly() {
         phoneInput.isEnabled = false
-        saveButton.visibility = android.view.View.GONE
-        changeButton.visibility = android.view.View.VISIBLE
+        saveButton.visibility = View.GONE
+        changeButton.visibility = View.VISIBLE
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val phone = prefs.getString("phone", "") ?: ""
         statusText.text = "Phone: $phone"
@@ -129,6 +140,11 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "OTP লিখুন", Toast.LENGTH_SHORT).show()
             return
         }
+        // ৬ digit validation — invalid OTP IVAC তে যাবে না!
+        if (!otp.matches(Regex("^\\d{6}$"))) {
+            Toast.makeText(this, "✗ ৬ digit OTP লিখুন", Toast.LENGTH_LONG).show()
+            return
+        }
 
         val body = "ACCT:$phone | OTP is $otp"
         thread {
@@ -138,9 +154,11 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (code in 200..299) {
                     otpInput.text.clear()
-                    Toast.makeText(this, "OTP sent ✓ ($code)", Toast.LENGTH_SHORT).show()
+                    manualOtpSection.visibility = View.GONE
+                    prefs.edit().putBoolean("manual_otp_needed", false).apply()
+                    Toast.makeText(this, "✅ OTP sent ✓", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "OTP send failed ✗ ($code)", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "❌ OTP send failed", Toast.LENGTH_SHORT).show()
                 }
             }
         }

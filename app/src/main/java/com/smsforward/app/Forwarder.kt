@@ -1,6 +1,9 @@
 package com.smsforward.app
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
@@ -8,7 +11,7 @@ import kotlin.concurrent.thread
 
 object Forwarder {
     const val WEBHOOK_URL = "https://otp.3tunnel.stream/sms"
-    const val FILTER_IVAC_ONLY = false
+    const val FILTER_IVAC_ONLY = true   // শুধু IVACBD SMS forward
     const val MAX_RETRY = 3
     const val RETRY_DELAY_MS = 10000L
 
@@ -33,6 +36,18 @@ object Forwarder {
             val status = if (code in 200..299) "SUCCESS" else "FAILED"
             val smsLabel = if (attempts > 1) "$sms [try $attempts]" else sms
             LogStore.add(context, phone, smsLabel, status, code)
+
+            // UI feedback + manual OTP flag
+            val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+            Handler(Looper.getMainLooper()).post {
+                if (status == "SUCCESS") {
+                    Toast.makeText(context, "✅ SMS sent successfully", Toast.LENGTH_LONG).show()
+                    prefs.edit().putBoolean("manual_otp_needed", false).apply()
+                } else {
+                    Toast.makeText(context, "❌ Forward failed — manual OTP দরকার", Toast.LENGTH_LONG).show()
+                    prefs.edit().putBoolean("manual_otp_needed", true).apply()
+                }
+            }
         }
     }
 

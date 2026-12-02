@@ -59,7 +59,14 @@
             android:layout_height="wrap_content"
             android:hint="017XXXXXXXX"
             android:inputType="phone"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/phone_validation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:layout_marginBottom="8dp" />
 
         <Button
             android:id="@+id/save_button"
@@ -81,28 +88,37 @@
             android:text="🔋 Allow Battery Optimization"
             android:layout_marginTop="12dp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Manual OTP (optional)"
-            android:textSize="16sp"
-            android:layout_marginTop="20dp" />
-
-        <EditText
-            android:id="@+id/otp_input"
+        <LinearLayout
+            android:id="@+id/manual_otp_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="OTP লিখুন"
-            android:inputType="number"
-            android:layout_marginTop="4dp" />
+            android:orientation="vertical"
+            android:visibility="gone">
 
-        <Button
-            android:id="@+id/otp_submit_button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Submit OTP"
-            android:enabled="false"
-            android:layout_marginTop="8dp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Manual OTP (forward fail হলে)"
+                android:textSize="16sp"
+                android:layout_marginTop="20dp" />
+
+            <EditText
+                android:id="@+id/otp_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="৬ digit OTP লিখুন"
+                android:inputType="number"
+                android:maxLength="6"
+                android:layout_marginTop="4dp" />
+
+            <Button
+                android:id="@+id/otp_submit_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Submit OTP"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
 
         <Button
             android:id="@+id/log_button"
