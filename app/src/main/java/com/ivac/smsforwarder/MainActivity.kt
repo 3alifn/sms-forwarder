@@ -43,7 +43,6 @@ class MainActivity : AppCompatActivity() {
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
         val batteryButton = findViewById<Button>(R.id.battery_button)
-        val testButton = findViewById<Button>(R.id.test_button)
 
         requestPermissions()
 
@@ -106,10 +105,6 @@ class MainActivity : AppCompatActivity() {
             requestBatteryOptimization()
         }
 
-        testButton.setOnClickListener {
-            testForward()
-        }
-
         startForwardService()
         checkWebhook()
     }
@@ -167,23 +162,6 @@ class MainActivity : AppCompatActivity() {
                     dotText.text = "●"
                     dotText.setTextColor(Color.RED)
                     statusText.text = "Webhook: failed ✗ ($code)"
-                }
-            }
-        }
-    }
-
-    private fun testForward() {
-        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-        val phone = prefs.getString("phone", "") ?: "UNKNOWN"
-        thread {
-            val code = Forwarder.post("ACCT:$phone | TEST_FORWARD_FROM_APP")
-            val status = if (code in 200..299) "SUCCESS" else "FAILED"
-            LogStore.add(this, phone, "TEST_FORWARD_FROM_APP", status, code)
-            runOnUiThread {
-                if (code in 200..299) {
-                    Toast.makeText(this, "Test forward success ($code)", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Test forward failed ($code)", Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.ivac.smsforwarder
 
 import android.os.Bundle
+import android.text.Html
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import java.text.SimpleDateFormat
@@ -25,15 +26,16 @@ class LogActivity : AppCompatActivity() {
         val sb = StringBuilder()
         for (e in entries) {
             val time = sdf.format(Date(e.ts))
-            val mark = if (e.status == "SUCCESS") "✓" else "✗"
-            sb.append("[$time] $mark ${e.status}\n")
+            val dot = if (e.status == "SUCCESS")
+                "<font color='#00C853'>●</font>" else "<font color='#FF1744'>●</font>"
+            sb.append("[$time] $dot ${e.status}\n")
             sb.append("  Phone: ${e.phone}\n")
             sb.append("  SMS: ${e.sms}\n")
-            if (e.status != "SUCCESS") {
+            if (e.status != "SUCCESS" && e.code != 0) {
                 sb.append("  Code: ${e.code}\n")
             }
             sb.append("──────────────\n")
         }
-        logText.text = sb.toString()
+        logText.text = Html.fromHtml(sb.toString(), Html.FROM_HTML_MODE_LEGACY)
     }
 }
