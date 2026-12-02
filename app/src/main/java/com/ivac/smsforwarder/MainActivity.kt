@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -40,13 +43,13 @@ class MainActivity : AppCompatActivity() {
         changeButton = findViewById(R.id.change_button)
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
+        val batteryButton = findViewById<Button>(R.id.battery_button)
 
         requestPermissions()
 
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val savedPhone = prefs.getString("phone", "") ?: ""
 
-        // Phone saved থাকলে read-only, না থাকলে writable
         if (savedPhone.isNotEmpty()) {
             phoneInput.setText(savedPhone)
             setPhoneReadOnly()
@@ -82,6 +85,10 @@ class MainActivity : AppCompatActivity() {
             checkWebhook()
         }
 
+        batteryButton.setOnClickListener {
+            requestBatteryOptimization()
+        }
+
         startForwardService()
         checkWebhook()
     }
@@ -115,12 +122,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun requestBatteryOptimization() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (pm.isIgnoringBatteryOptimizations(packageName)) {
+                Toast.makeText(this, "Already allowed ✓", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            intent.data = Uri.parse("package:$packageName")
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Battery optimization request failed", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun startForwardService() {
-        val intent = Intent(this, SmsForwardService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        try {
+            val intent = Intent(this, SmsForwardService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (e: Exception) {
+            // Service start fail হলে crash হবে না
         }
     }
 
