@@ -13,11 +13,34 @@
         android:textStyle="bold"
         android:layout_marginBottom="16dp" />
 
-    <TextView
-        android:id="@+id/status_text"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="14sp"
+        android:orientation="horizontal"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:id="@+id/dot_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="20sp"
+            android:textColor="#808080" />
+
+        <TextView
+            android:id="@+id/status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="14sp"
+            android:layout_marginStart="8dp" />
+
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/webhook_check_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Check Webhook Connection"
         android:layout_marginBottom="20dp" />
 
     <TextView
@@ -32,13 +55,20 @@
         android:layout_height="wrap_content"
         android:hint="017XXXXXXXX"
         android:inputType="phone"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp" />
 
     <Button
         android:id="@+id/save_button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Save" />
+
+    <Button
+        android:id="@+id/change_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Change Phone"
+        android:visibility="gone" />
 
     <Button
         android:id="@+id/log_button"
