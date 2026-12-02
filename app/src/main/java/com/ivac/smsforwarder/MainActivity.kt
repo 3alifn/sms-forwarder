@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
         val batteryButton = findViewById<Button>(R.id.battery_button)
+        val testButton = findViewById<Button>(R.id.test_button)
 
         requestPermissions()
 
@@ -89,8 +90,48 @@ class MainActivity : AppCompatActivity() {
             requestBatteryOptimization()
         }
 
+        testButton.setOnClickListener {
+            testForward()
+        }
+
         startForwardService()
         checkWebhook()
+    }
+
+    private fun testForward() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val phone = prefs.getString("phone", "") ?: "UNKNOWN"
+        val body = "ACCT:$phone | TEST_FORWARD_FROM_APP"
+        thread {
+            val code = postTest(body)
+            val status = if (code in 200..299) "SUCCESS" else "FAILED"
+            LogStore.add(this, phone, "TEST_FORWARD_FROM_APP", status, code)
+            runOnUiThread {
+                if (code in 200..299) {
+                    Toast.makeText(this, "Test forward success ($code)", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Test forward failed ($code)", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun postTest(body: String): Int {
+        return try {
+            val url = URL(WEBHOOK_URL)
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.connectTimeout = 10000
+            conn.readTimeout = 10000
+            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+            val code = conn.responseCode
+            conn.disconnect()
+            code
+        } catch (e: Exception) {
+            -1
+        }
     }
 
     private fun setPhoneReadOnly() {
