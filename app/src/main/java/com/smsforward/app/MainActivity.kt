@@ -47,12 +47,25 @@ class MainActivity : AppCompatActivity() {
         dotText = findViewById(R.id.dot_text)
         saveButton = findViewById(R.id.save_button)
         changeButton = findViewById(R.id.change_button)
+        val permissionStatus = findViewById<TextView>(R.id.permission_status)
         val otpSubmitButton = findViewById<Button>(R.id.otp_submit_button)
         val logButton = findViewById<Button>(R.id.log_button)
         val webhookCheckButton = findViewById<Button>(R.id.webhook_check_button)
         val batteryButton = findViewById<Button>(R.id.battery_button)
 
         requestPermissions()
+
+        // SMS permission status (স্পষ্ট green/red)
+        val smsGranted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.RECEIVE_SMS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (smsGranted) {
+            permissionStatus.text = "✓ SMS permission: Granted"
+            permissionStatus.setTextColor(Color.GREEN)
+        } else {
+            permissionStatus.text = "✗ SMS permission: NOT granted! Settings → Apps → SMS Forwarder → Permissions → SMS → Allow"
+            permissionStatus.setTextColor(Color.RED)
+        }
 
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val savedPhone = prefs.getString("phone", "") ?: ""
@@ -141,6 +154,13 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val phone = prefs.getString("phone", "") ?: ""
         statusText.text = "Phone: $phone"
+    }
+
+    private fun checkSmsPermissionStatus(): String {
+        val granted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.RECEIVE_SMS
+        ) == PackageManager.PERMISSION_GRANTED
+        return if (granted) "✓ SMS permission: Granted" else "✗ SMS permission: NOT granted!"
     }
 
     private fun submitOtp() {
