@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Telephony
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class SmsForwardService : Service() {
 
@@ -28,6 +29,12 @@ class SmsForwardService : Service() {
 
     private fun registerSmsReceiver() {
         if (smsReceiver != null) return
+
+        // SMS permission check — না থাকলে receive হবে না!
+        val hasSms = ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.RECEIVE_SMS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        LogStore.add(this, "SYSTEM", "SMS permission: $hasSms", "SUCCESS", 0)
 
         smsReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -46,7 +53,16 @@ class SmsForwardService : Service() {
 
         val filter = IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
         filter.priority = 2147483647
-        registerReceiver(smsReceiver, filter)
+
+        // Android 13+ এ registerReceiver এ flag লাগে — নাহলে register হয় না!
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(smsReceiver, filter)
+        }
+
+        // Diagnostic log — receiver register হয়েছে কিনা
+        LogStore.add(this, "SYSTEM", "SMS receiver registered", "SUCCESS", 0)
     }
 
     override fun onDestroy() {
