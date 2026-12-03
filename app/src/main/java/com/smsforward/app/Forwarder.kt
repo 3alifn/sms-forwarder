@@ -15,29 +15,34 @@ object Forwarder {
     const val MAX_RETRY = 3
     const val RETRY_DELAY_MS = 10000L
 
-    // Dedup: manifest + programmatic receiver দুটো fire হলে duplicate এড়াতে
+    // Dedup: timestamp-based (broadcast + inbox scan যেন duplicate না করে)
     private var lastSmsKey = ""
     private var lastSmsTime = 0L
 
-    fun forward(context: Context, phone: String, sms: String) {
-        // Dedup — same SMS ৩ সেকেন্ডের মধ্যে আবার এলে skip
-        val key = phone + "|" + sms
-        val now = System.currentTimeMillis()
-        if (key == lastSmsKey && (now - lastSmsTime) < 3000) return
-        lastSmsKey = key
-        lastSmsTime = now
-
+    fun forward(context: Context, phone: String, sms: String, smsTs: Long = 0L) {
+        // Timestamp dedup — already forwarded SMS skip (broadcast + inbox scan উভয়ের জন্য)
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        if (smsTs > 0L) {
+            val lastForwardedTs = prefs.getLong("last_sms_ts", 0L)
+            if (smsTs <= lastForwardedTs) return
+            prefs.edit().putLong("last_sms_ts", smsTs).apply()
+        } else {
+            // Fallback dedup (timestamp ছাড়া) — same SMS ৩ সেকেন্ডে skip
+            val key = phone + "|" + sms
+            val now = System.currentTimeMillis()
+            if (key == lastSmsKey && (now - lastSmsTime) < 3000) return
+            lastSmsKey = key
+            lastSmsTime = now
+        }
+
         val mode = prefs.getString("mode", "auto") ?: "auto"
 
         if (mode == "manual") {
-            // Diagnostic: SMS READ হয়েছে কিন্তু manual mode বলে forward হয়নি
             LogStore.add(context, phone, sms.take(80), "MANUAL_MODE_SKIP", 0)
             return
         }
 
         if (FILTER_IVAC_ONLY && !sms.contains("IVACBD", ignoreCase = true)) {
-            // Diagnostic: IVACBD filter এ বাদ পড়েছে
             LogStore.add(context, phone, sms.take(80), "FILTER_SKIP", 0)
             return
         }

@@ -1,5 +1,6 @@
 package com.smsforward.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,21 +10,48 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.provider.Telephony
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class SmsForwardService : Service() {
 
     private var smsReceiver: BroadcastReceiver? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var syncRunning = false
+
+    private val syncRunnable = object : Runnable {
+        override fun run() {
+            checkForNewSms()
+            handler.postDelayed(this, 10000)  // প্রতি ১০ সেকেন্ড inbox scan
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(1, buildNotification())
+        acquireWakeLock()
         registerSmsReceiver()
+        startPeriodicSync()
         return START_STICKY
+    }
+
+    private fun acquireWakeLock() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SmsForwarder::Sync")
+            wakeLock?.acquire(10 * 60 * 1000L)
+        } catch (e: Exception) {
+        }
     }
 
     private fun registerSmsReceiver() {
@@ -39,8 +67,9 @@ class SmsForwardService : Service() {
                 val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
                 val phone = prefs.getString("phone", "") ?: ""
                 val fullSms = messages.joinToString(" ") { it.displayMessageBody }
+                val ts = messages[0].timestampMillis
 
-                Forwarder.forward(context, phone, fullSms)
+                Forwarder.forward(context, phone, fullSms, ts)
             }
         }
 
@@ -52,13 +81,53 @@ class SmsForwardService : Service() {
         } else {
             registerReceiver(smsReceiver, filter)
         }
+    }
 
-        LogStore.add(this, "SYSTEM", "Programmatic receiver registered", "SUCCESS", 0)
+    private fun startPeriodicSync() {
+        if (syncRunning) return
+        syncRunning = true
+        handler.post(syncRunnable)
+    }
+
+    private fun checkForNewSms() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS)
+            != PackageManager.PERMISSION_GRANTED) return
+
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val phone = prefs.getString("phone", "") ?: ""
+        val lastTs = prefs.getLong("last_sms_ts", 0)
+        val initTs = if (lastTs == 0L) System.currentTimeMillis() else lastTs
+
+        try {
+            val cursor = contentResolver.query(
+                Uri.parse("content://sms/inbox"),
+                arrayOf("address", "body", "date"),
+                "date > ?",
+                arrayOf(initTs.toString()),
+                "date DESC LIMIT 20"
+            )
+
+            var newestTs = initTs
+            cursor?.use {
+                val dateIdx = it.getColumnIndexOrThrow("date")
+                val bodyIdx = it.getColumnIndexOrThrow("body")
+                while (it.moveToNext()) {
+                    val body = it.getString(bodyIdx) ?: ""
+                    val ts = it.getLong(dateIdx)
+                    if (ts > newestTs) newestTs = ts
+                    Forwarder.forward(this, phone, body, ts)
+                }
+            }
+            prefs.edit().putLong("last_sms_ts", newestTs).apply()
+        } catch (e: Exception) {
+        }
     }
 
     override fun onDestroy() {
         try {
+            handler.removeCallbacks(syncRunnable)
             smsReceiver?.let { unregisterReceiver(it) }
+            wakeLock?.let { if (it.isHeld) it.release() }
         } catch (e: Exception) {
         }
         smsReceiver = null
