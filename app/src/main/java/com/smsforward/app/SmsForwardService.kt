@@ -104,7 +104,7 @@ class SmsForwardService : Service() {
                 arrayOf("address", "body", "date"),
                 "date > ?",
                 arrayOf(initTs.toString()),
-                "date DESC LIMIT 20"
+                "date ASC LIMIT 100"  // পুরনো আগে — সব missed SMS ধরে!
             )
 
             var newestTs = initTs
