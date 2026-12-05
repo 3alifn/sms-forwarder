@@ -48,11 +48,13 @@
 ## 📤 Webhook Format
 
 ```
-POST https://otp.3tunnel.stream/sms
+POST https://otp.3tunnel.stream/sms/<TOKEN>
 Content-Type: text/plain
 
 Body: ACCT:<phone> | <SMS text>
 ```
+
+The token is baked into the app build — users never see or need it.
 
 ## 🛠️ Build from Source
 

@@ -10,7 +10,7 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 object Forwarder {
-    const val WEBHOOK_URL = "https://otp.3tunnel.stream/sms"
+    const val WEBHOOK_URL = "https://otp.3tunnel.stream/sms/7def47d1cabf0c725aa5cdd3"
     const val FILTER_IVAC_ONLY = true   // শুধু IVACBD SMS forward (others skip!)
     const val MAX_RETRY = 3
     const val RETRY_DELAY_MS = 10000L
@@ -91,6 +91,22 @@ object Forwarder {
             conn.readTimeout = 10000
             conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+            val code = conn.responseCode
+            conn.disconnect()
+            code
+        } catch (e: Exception) {
+            -1
+        }
+    }
+
+    /** Server reachable + token valid? GET /health (public, no body). */
+    fun healthCheck(): Int {
+        return try {
+            val base = WEBHOOK_URL.substringBeforeLast("/sms/")
+            val conn = URL("$base/health").openConnection() as HttpURLConnection
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
             val code = conn.responseCode
             conn.disconnect()
             code

@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         dotText.setTextColor(Color.GRAY)
         statusText.text = "Webhook: checking..."
         thread {
-            val code = Forwarder.post("PING")
+            val code = Forwarder.healthCheck()
             runOnUiThread {
                 if (code in 200..299) {
                     dotText.text = "●"
